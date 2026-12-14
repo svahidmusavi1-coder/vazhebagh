@@ -1,0 +1,36 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unpack project zip
+        run: |
+          for z in *.zip; do
+            if [ -f "$z" ]; then unzip -oq "$z"; fi
+          done
+          file=$(find . -name settings.gradle | head -n1)
+          test -n "$file" || { echo "settings.gradle not found"; exit 1; }
+          echo "DIR=$(dirname "$file")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+
+      - run: gradle -p "$DIR" assembleDebug
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vazhebagh-apk
+          path: ${{ env.DIR }}/app/build/outputs/apk/debug/*.apk
